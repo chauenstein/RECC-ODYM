@@ -2670,7 +2670,7 @@ for mS in range(2,NS): #SSP2 only
                     #     so its cohort dimension c is Nc=161 based
                     # -----------------------------------------------------------------------------------------
 
-                    use_conditional_survival = False  # <-- flip this flag to switch between the two approaches
+                    use_conditional_survival = True  # <-- change this flag to switch between the two approaches
 
                     hist_s_c_full = np.zeros((Nc, Nc))
                     hist_o_c_full = np.zeros((Nc, Nc))
@@ -2695,7 +2695,7 @@ for mS in range(2,NS): #SSP2 only
                             # Assumes survivors to 2023 are hardier than average -> slower decay going forward.
                             cond_sf = sf[idx_2023:, c] / sf_at_2023
                         else:
-                            # Original/naive SF: take the survival curve starting from age 0 (row c, where sf[c,c]=1),
+                            # Original SF: take the survival curve starting from age 0 (row c, where sf[c,c]=1),
                             # not from row 0 -- sf[t,c] is only defined/nonzero for t >= c (age = t - c).
                             # Scaled to match the known 2023 stock at t=idx_2023.
                             cond_sf = sf[c:c + n_fwd, c].copy()
