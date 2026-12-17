@@ -2981,7 +2981,7 @@ for mS in range(2,NS): #SSP2 only
         else:
             Par_FabYieldImprovement = 0              
             
-        Par_FabYieldLoss_Raster = Par_FabYieldLoss > 0    
+        Par_FabYieldLoss_Raster = (Par_FabYieldLoss > 0) | (Par_FabYieldImprovement < 0) # negative improvements create scrap in classes with zero no-CE scrap (class shift)
         Par_FabYieldLoss        = Par_FabYieldLoss - Par_FabYieldLoss_Raster * Par_FabYieldImprovement #mwgto
         Par_FabYieldLoss_total  = np.einsum('mwgto->mgto',Par_FabYieldLoss)
         Divisor                 = 1-Par_FabYieldLoss_total
