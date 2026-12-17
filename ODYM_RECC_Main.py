@@ -2324,6 +2324,34 @@ for mS in range(2,NS): #SSP2 only
 
             weibull_scale = np.einsum('r,Ic->Irc', np.ones((Nr)), RECC_System.ParameterDict['3_LT_RECC_ProductLifetime_industry_weibull_scale'].Values)  # lambda, years
             weibull_shape = np.einsum('r,Ic->Irc', np.ones((Nr)), RECC_System.ParameterDict['3_LT_RECC_ProductLifetime_industry_weibull_shape'].Values)  # k, dimensionless
+
+            # Lifetime scenario for PV (REMod wei35): only if the strategy is switched on AND the
+            # 1_F file is a wei35 version. A mismatch stops the run instead of mixing lifetimes.
+            PV_LT_TAG_LONG     = 'wei35'   # 1_F version suffix of the long-lifetime REMod runs
+            PV_SCALE_BASELINE  = 27.3      # Weibull scale, mean 25 yr (shape 5.3)
+            PV_SCALE_LONG      = 38.0      # Weibull scale, mean 35 yr (shape 5.3)
+
+            version_1F   = PL_Version[PL_Names.index('1_F_RECC_FinalProducts_industry')]
+            file_is_long = version_1F.endswith(PV_LT_TAG_LONG)
+            lte_on       = ScriptConfig['Include_REStrategy_LifeTimeExtension'] == 'True'
+
+            if lte_on != file_is_long:
+                raise ValueError(
+                    f"Lifetime setting and 1_F file do not match: Include_REStrategy_LifeTimeExtension = "
+                    f"{ScriptConfig['Include_REStrategy_LifeTimeExtension']}, 1_F version = '{version_1F}'. "
+                    f"Use a '{PV_LT_TAG_LONG}' file only together with lifetime extension, and vice versa.")
+
+            if lte_on:
+                pv_items = [i for i, name in enumerate(Sector_ind_list) if 'Solar|PV' in name]
+                if not pv_items:
+                    raise ValueError('No Solar|PV items in the industry list; lifetime scenario not applied.')
+                if not np.allclose(weibull_scale[pv_items, :, :], PV_SCALE_BASELINE):
+                    raise ValueError(f'3_LT weibull_scale for PV is not {PV_SCALE_BASELINE} in all cohorts; '
+                                     f'check the parameter file before applying the 35 yr scenario.')
+                weibull_scale[pv_items, :, :] = PV_SCALE_LONG   # all cohorts, incl. the 2023 stock
+                Mylog.info(f"PV lifetime scenario applied: Weibull scale {PV_SCALE_BASELINE} -> "
+                           f"{PV_SCALE_LONG} for {len(pv_items)} PV items (1_F version '{version_1F}').")
+
             # compute_sf leaves sf = 0 where Shape == 0, which would silently remove stock
             if np.any(weibull_scale <= 0) or np.any(weibull_shape <= 0):
                 raise ValueError('Weibull scale/shape contains zeros or negatives for selected industry items or cohorts. Check 3_LT parameter files and ProcMethod.')            
@@ -2336,7 +2364,7 @@ for mS in range(2,NS): #SSP2 only
             # =============================================================================
             if ScriptConfig['split_by_market_share'] == 'True':
                 
-                market_shares = RECC_System.ParameterDict['3_SHA_RECC_industry_market_shares'].Values[:,:] #shape Ic
+                market_shares = RECC_System.ParameterDict['3_SHA_RECC_PV_market_shares'].Values[:,:] #shape Ic
                                 
                 # wind
                 if ('Wind|Onshore|Other (Not Elsewhere Specified)' in Sector_ind_list and 'Wind|Offshore|Other (Not Elsewhere Specified)' in Sector_ind_list):
